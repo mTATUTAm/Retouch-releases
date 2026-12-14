@@ -54,7 +54,10 @@ jobs:
         run: |
           $log = Join-Path $env:OUT websetup.log
           $t = Get-Date
-          $p = Start-Process (Join-Path $env:RUNNER_TEMP Retouch_WebSetup.exe) -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/LANG=ja',"/LOG=$log" -PassThru -Wait
+          $p = Start-Process (Join-Path $env:RUNNER_TEMP Retouch_WebSetup.exe) -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/LANG=ja',"/LOG=$log" -PassThru
+          $null = $p.Handle  # 先に Handle を取らないと、終わったあと ExitCode が空になることがある
+          # -Wait は孫のプロセスまで待つ。本体のインストーラーは最後に Retouch を開く（終わらない）ので、WebSetup 自身だけを待つ
+          if (-not $p.WaitForExit(15 * 60 * 1000)) { "::error::WebSetup が 15 分で終わらない。artifact の websetup.log を見る"; exit 1 }
           "WebSetup の終了コード: $($p.ExitCode)（$([int]((Get-Date) - $t).TotalSeconds) 秒）"
           Get-Content $log | Select-String 'Downloading|Verification|hash|exception|Message box|Exec|Got ' | ForEach-Object { "  log: $($_.Line)" }
           if ($p.ExitCode -ne 0) {
