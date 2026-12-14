@@ -28,11 +28,12 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       BREAK: ${{ inputs.break || 'none' }}
-      OUT: ${{ runner.temp }}\out
       LATEST: https://github.com/${{ github.repository }}/releases/latest/download/latest.json
     steps:
       - name: WebSetup と latest.json を取る
         run: |
+          $env:OUT = Join-Path $env:RUNNER_TEMP out  # job の env では runner.temp を使えないので、ここで決めて後の手順へ渡す
+          "OUT=$env:OUT" >> $env:GITHUB_ENV
           New-Item -ItemType Directory -Force $env:OUT | Out-Null
           gh release download websetup --repo $env:GITHUB_REPOSITORY --pattern Retouch_WebSetup.exe --dir $env:RUNNER_TEMP
           $m = Invoke-RestMethod $env:LATEST
